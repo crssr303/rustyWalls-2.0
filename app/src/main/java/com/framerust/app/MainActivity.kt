@@ -1,3 +1,4 @@
+
 package com.framerust.app
 
 import android.annotation.SuppressLint
@@ -50,9 +51,7 @@ import java.net.URL
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            RustyWallsLiquidGlassUI()
-        }
+        setContent { RustyWallsLiquidGlassUI() }
     }
 }
 
@@ -74,16 +73,11 @@ fun RustyWallsLiquidGlassUI() {
     var showWebBrowser by remember { mutableStateOf(false) }
 
     val isImage = remember(selectedUri) {
-        if (selectedUri.isEmpty()) false
-        else {
-            val lower = selectedUri.lowercase().substringBefore("?")
-            if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
-                lower.endsWith(".png") || lower.endsWith(".webp")) true
-            else if (selectedUri.startsWith("content://")) {
-                val mime = context.contentResolver.getType(Uri.parse(selectedUri)) ?: ""
-                mime.startsWith("image/")
-            } else false
-        }
+        val lower = selectedUri.lowercase().substringBefore("?")
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")) true
+        else if (selectedUri.startsWith("content://")) {
+            (context.contentResolver.getType(Uri.parse(selectedUri)) ?: "").startsWith("image/")
+        } else false
     }
 
     fun applyMediaSource(uriStr: String) {
@@ -92,109 +86,45 @@ fun RustyWallsLiquidGlassUI() {
         prefs.edit().putString("video_uri", uriStr).apply()
     }
 
-    val mediaPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let {
-            context.contentResolver.takePersistableUriPermission(
-                it, Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
+            context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             applyMediaSource(it.toString())
         }
     }
 
     val glassBorder = Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = 0.45f),
-            Color.White.copy(alpha = 0.12f),
-            Color.White.copy(alpha = 0.25f)
-        )
+        listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.25f))
     )
-
     val glassFill = Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = 0.16f),
-            Color.White.copy(alpha = 0.06f)
-        )
+        listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.06f))
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF06080F))
-    ) {
-        // Ambient iOS Mesh Glow Orbs
-        Box(
-            modifier = Modifier
-                .size(280.dp)
-                .offset(x = (-40).dp, y = 40.dp)
-                .blur(90.dp)
-                .background(Color(0xFF0A84FF).copy(alpha = 0.45f), CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .size(260.dp)
-                .align(Alignment.CenterEnd)
-                .offset(x = 50.dp, y = (-30).dp)
-                .blur(95.dp)
-                .background(Color(0xFF5E5CE6).copy(alpha = 0.40f), CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .size(240.dp)
-                .align(Alignment.BottomStart)
-                .offset(x = 20.dp, y = (-40).dp)
-                .blur(90.dp)
-                .background(Color(0xFF30D158).copy(alpha = 0.25f), CircleShape)
-        )
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF06080F))) {
+        Box(modifier = Modifier.size(280.dp).offset(x = (-40).dp, y = 40.dp).blur(90.dp).background(Color(0xFF0A84FF).copy(alpha = 0.45f), CircleShape))
+        Box(modifier = Modifier.size(260.dp).align(Alignment.CenterEnd).offset(x = 50.dp, y = (-30).dp).blur(95.dp).background(Color(0xFF5E5CE6).copy(alpha = 0.40f), CircleShape))
+        Box(modifier = Modifier.size(240.dp).align(Alignment.BottomStart).offset(x = 20.dp, y = (-40).dp).blur(90.dp).background(Color(0xFF30D158).copy(alpha = 0.25f), CircleShape))
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 28.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "rustyWalls",
-                    color = Color.White,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.8).sp
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("rustyWalls", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
                 Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color(0xFF0A84FF).copy(alpha = 0.25f))
-                        .border(1.dp, Color(0xFF0A84FF).copy(alpha = 0.6f), CircleShape)
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                    modifier = Modifier.clip(CircleShape).background(Color(0xFF0A84FF).copy(alpha = 0.25f))
+                        .border(1.dp, Color(0xFF0A84FF).copy(alpha = 0.6f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp)
                 ) {
                     Text("RUST", color = Color(0xFF64D2FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
-
-            Text(
-                text = "ExoPlayer • MP4 • JPG • PNG • Web",
-                color = Color.White.copy(alpha = 0.65f),
-                fontSize = 13.sp
-            )
-
+            Text("ExoPlayer • MP4 • JPG • PNG • Web", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp)
             Spacer(modifier = Modifier.height(18.dp))
 
-            // iPhone-style Lock Screen Preview Frame
+            // iPhone Lock Screen Preview Frame
             Box(
-                modifier = Modifier
-                    .width(210.dp)
-                    .height(380.dp)
-                    .shadow(24.dp, RoundedCornerShape(36.dp))
-                    .clip(RoundedCornerShape(36.dp))
-                    .background(glassFill)
-                    .border(1.5.dp, glassBorder, RoundedCornerShape(36.dp)),
+                modifier = Modifier.width(210.dp).height(380.dp).shadow(24.dp, RoundedCornerShape(36.dp))
+                    .clip(RoundedCornerShape(36.dp)).background(glassFill).border(1.5.dp, glassBorder, RoundedCornerShape(36.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (selectedUri.isNotEmpty()) {
@@ -203,11 +133,8 @@ fun RustyWallsLiquidGlassUI() {
                         LaunchedEffect(selectedUri) {
                             remoteBitmap = withContext(Dispatchers.IO) {
                                 try {
-                                    val stream = if (selectedUri.startsWith("http")) {
-                                        URL(selectedUri).openStream()
-                                    } else {
-                                        context.contentResolver.openInputStream(Uri.parse(selectedUri))
-                                    }
+                                    val stream = if (selectedUri.startsWith("http")) URL(selectedUri).openStream()
+                                    else context.contentResolver.openInputStream(Uri.parse(selectedUri))
                                     stream?.use { BitmapFactory.decodeStream(it) }
                                 } catch (e: Exception) { null }
                             }
@@ -215,15 +142,13 @@ fun RustyWallsLiquidGlassUI() {
                         remoteBitmap?.let { bmp ->
                             Image(
                                 bitmap = bmp.asImageBitmap(),
-                                contentDescription = "Wallpaper Preview",
+                                contentDescription = "Preview",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        rotationZ = rotation.toFloat()
-                                        scaleX = if (flipH) -1f else 1f
-                                        scaleY = if (flipV) -1f else 1f
-                                    }
+                                modifier = Modifier.fillMaxSize().graphicsLayer {
+                                    rotationZ = rotation.toFloat()
+                                    scaleX = if (flipH) -1f else 1f
+                                    scaleY = if (flipV) -1f else 1f
+                                }
                             )
                         }
                     } else {
@@ -248,66 +173,37 @@ fun RustyWallsLiquidGlassUI() {
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "09:41",
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                } else {
                     Text(
-                        text = "Choose Media or Web Link",
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 13.sp
+                        text = "09:41",
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp)
                     )
+                } else {
+                    Text("Choose Media or Web Link", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Primary Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            // Action Buttons
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                        .clip(CircleShape)
-                        .background(glassFill)
+                    modifier = Modifier.weight(1f).height(52.dp).clip(CircleShape).background(glassFill)
                         .border(1.dp, glassBorder, CircleShape)
                         .clickable { mediaPicker.launch(arrayOf("video/mp4", "image/jpeg", "image/png", "image/webp")) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text("Gallery Media", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
-
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF0A84FF), Color(0xFF5E5CE6))
-                            )
-                        )
+                    modifier = Modifier.weight(1f).height(52.dp).clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF0A84FF), Color(0xFF5E5CE6))))
                         .border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape)
                         .clickable {
                             val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
-                                putExtra(
-                                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                                    ComponentName(context, FrameRustWallpaperService::class.java)
-                                )
+                                putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(context, FrameRustWallpaperService::class.java))
                             }
                             context.startActivity(intent)
                         },
@@ -319,38 +215,20 @@ fun RustyWallsLiquidGlassUI() {
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Card 1: 360° Direction & Invert/Flip Controls
+            // Direction & Invert Card
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(glassFill)
-                    .border(1.dp, glassBorder, RoundedCornerShape(26.dp))
-                    .padding(18.dp)
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(glassFill)
+                    .border(1.dp, glassBorder, RoundedCornerShape(26.dp)).padding(18.dp)
             ) {
                 Text("Direction & Invert", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(12.dp))
-
-                // All 4 Directions (0°, 90°, 180°, 270°)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0, 90, 180, 270).forEach { deg ->
                         val active = rotation == deg
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(38.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (active) Color(0xFF0A84FF) else Color.White.copy(alpha = 0.10f)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (active) Color(0xFF64D2FF) else Color.White.copy(alpha = 0.2f),
-                                    CircleShape
-                                )
+                            modifier = Modifier.weight(1f).height(38.dp).clip(CircleShape)
+                                .background(if (active) Color(0xFF0A84FF) else Color.White.copy(alpha = 0.10f))
+                                .border(1.dp, if (active) Color(0xFF64D2FF) else Color.White.copy(alpha = 0.2f), CircleShape)
                                 .clickable {
                                     rotation = deg
                                     prefs.edit().putInt("rotation", deg).apply()
@@ -361,19 +239,10 @@ fun RustyWallsLiquidGlassUI() {
                         }
                     }
                 }
-
                 Spacer(modifier = Modifier.height(12.dp))
-
-                // Horizontal & Vertical Invert Toggles
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clip(CircleShape)
+                        modifier = Modifier.weight(1f).height(40.dp).clip(CircleShape)
                             .background(if (flipH) Color(0xFF5E5CE6) else Color.White.copy(alpha = 0.10f))
                             .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                             .clickable {
@@ -384,12 +253,8 @@ fun RustyWallsLiquidGlassUI() {
                     ) {
                         Text("Invert Left↔Right", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
-
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clip(CircleShape)
+                        modifier = Modifier.weight(1f).height(40.dp).clip(CircleShape)
                             .background(if (flipV) Color(0xFF5E5CE6) else Color.White.copy(alpha = 0.10f))
                             .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                             .clickable {
@@ -401,18 +266,9 @@ fun RustyWallsLiquidGlassUI() {
                         Text("Invert Up↕Down", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-
                 if (!isImage) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 14.dp),
-                        color = Color.White.copy(alpha = 0.12f)
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = Color.White.copy(alpha = 0.12f))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("Mute Video Audio", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Switch(
                             checked = isMuted,
@@ -424,14 +280,8 @@ fun RustyWallsLiquidGlassUI() {
                             colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF30D158))
                         )
                     }
-
                     Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "Playback Speed: ${String.format("%.2f", speed)}x",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 13.sp
-                    )
+                    Text("Playback Speed: ${String.format("%.2f", speed)}x", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
                     Slider(
                         value = speed,
                         onValueChange = {
@@ -440,29 +290,104 @@ fun RustyWallsLiquidGlassUI() {
                             prefs.edit().putFloat("speed", it).apply()
                         },
                         valueRange = 0.5f..1.5f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color.White,
-                            activeTrackColor = Color(0xFF0A84FF)
-                        )
+                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF0A84FF))
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Card 2: Wallpaper Website Browser & Direct URL Link
+            // Web Wallpaper Browser & Direct Link Card
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(glassFill)
-                    .border(1.dp, glassBorder, RoundedCornerShape(26.dp))
-                    .padding(18.dp)
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(glassFill)
+                    .border(1.dp, glassBorder, RoundedCornerShape(26.dp)).padding(18.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Web Wallpaper Link", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)}
-          
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Web Wallpaper Link", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Box(
+                        modifier = Modifier.clip(CircleShape).background(Color(0xFF0A84FF).copy(alpha = 0.25f))
+                            .border(1.dp, Color(0xFF0A84FF), CircleShape)
+                            .clickable { showWebBrowser = !showWebBrowser }
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    ) {
+                        Text(if (showWebBrowser) "Hide Browser" else "Open Website", color = Color(0xFF64D2FF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = webUrlInput,
+                    onValueChange = { webUrlInput = it },
+                    singleLine = true,
+                    placeholder = { Text("Paste website or direct .mp4/.jpg link", color = Color.White.copy(alpha = 0.4f), fontSize = 12.sp) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color(0xFF0A84FF),
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.25f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier.weight(1f).height(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+                            .clickable {
+                                activeWebUrl = if (webUrlInput.startsWith("http")) webUrlInput else "https://$webUrlInput"
+                                showWebBrowser = true
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Browse Site", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Box(
+                        modifier = Modifier.weight(1f).height(42.dp).clip(CircleShape).background(Color(0xFF30D158).copy(alpha = 0.8f))
+                            .clickable {
+                                val fixed = if (webUrlInput.startsWith("http")) webUrlInput else "https://$webUrlInput"
+                                applyMediaSource(fixed)
+                                Toast.makeText(context, "Loaded Web Media!", Toast.LENGTH_SHORT).show()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Use Direct Link", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                if (showWebBrowser) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Tap any .mp4, .jpg, or .png link on the site to load it directly!", color = Color(0xFF64D2FF), fontSize = 11.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(18.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(18.dp))
+                    ) {
+                        AndroidView(
+                                                                factory = { ctx ->
+                                WebView(ctx).apply {
+                                    settings.javaScriptEnabled = true
+                                    settings.domStorageEnabled = true
+                                    webViewClient = object : WebViewClient() {
+                                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                                            val url = request?.url?.toString() ?: return false
+                                            webUrlInput = url
+                                            val clean = url.lowercase().substringBefore("?")
+                                            if (clean.endsWith(".mp4") || clean.endsWith(".jpg") || clean.endsWith(".jpeg") || clean.endsWith(".png") || clean.endsWith(".webp")) {
+                                                applyMediaSource(url)
+                                                Toast.makeText(ctx, "Wallpaper Selected from Web!", Toast.LENGTH_SHORT).show()
+                                                return true
+                                            }
+                                            return false
+                                        }
+                                    }
+                                    loadUrl(activeWebUrl)
+                                }
+                            },
+                            update = { view -> if (view.url != activeWebUrl) view.loadUrl(activeWebUrl) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(30.dp))
+        }
+    }
+}
+
