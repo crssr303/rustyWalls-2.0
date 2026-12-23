@@ -1,4 +1,3 @@
-
 package com.framerust.app
 
 import android.annotation.SuppressLint
@@ -7,13 +6,17 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
 import android.net.Uri
 import android.os.Bundle
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.TextureView
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -44,6 +47,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.URL
@@ -55,7 +61,23 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
+fun applyTextureTransform(view: TextureView, rot: Int, flipH: Boolean, flipV: Boolean) {
+    val w = view.width.toFloat()
+    val h = view.height.toFloat()
+    if (w == 0f || h == 0f) return
+    val matrix = Matrix()
+    val cx = w / 2f
+    val cy = h / 2f
+    matrix.postRotate(rot.toFloat(), cx, cy)
+    if (rot == 90 || rot == 270) {
+        val scale = maxOf(w / h, h / w)
+        matrix.postScale(scale, scale, cx, cy)
+    }
+    matrix.postScale(if (flipH) -1f else 1f, if (flipV) -1f else 1f, cx, cy)
+    view.setTransform(matrix)
+}
+
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 fun RustyWallsLiquidGlassUI() {
     val context = LocalContext.current
@@ -140,35 +162,52 @@ fun RustyWallsLiquidGlassUI() {
                             }
                         }
                         remoteBitmap?.let { bmp ->
+                            val rotScale = if (rotation == 90 || rotation == 270) 1.8f else 1f
                             Image(
                                 bitmap = bmp.asImageBitmap(),
                                 contentDescription = "Preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize().graphicsLayer {
                                     rotationZ = rotation.toFloat()
-                                    scaleX = if (flipH) -1f else 1f
-                                    scaleY = if (flipV) -1f else 1f
+                                    scaleX = (if (flipH) -1f else 1f) * rotScale
+                                    scaleY = (if (flipV) -1f else 1f) * rotScale
                                 }
                             )
                         }
                     } else {
+                        val previewPlayer = remember {
+                            ExoPlayer.Builder(context).build().apply {
+                                repeatMode = Player.REPEAT_MODE_ONE
+                            }
+                        }
+                        DisposableEffect(Unit) {
+                            onDispose { previewPlayer.release() }
+                        }
+                        LaunchedEffect(selectedUri, isMuted, speed) {
+                            previewPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(selectedUri)))
+                            previewPlayer.volume = if (isMuted) 0f else 1f
+                            previewPlayer.setPlaybackSpeed(speed)
+                            previewPlayer.prepare()
+                            previewPlayer.playWhenReady = true
+                        }
                         AndroidView(
                             factory = { ctx ->
-                                VideoView(ctx).apply {
-                                    setVideoURI(Uri.parse(selectedUri))
-                                    setOnPreparedListener { mp ->
-                                        mp.isLooping = true
-                                        mp.setVolume(if (isMuted) 0f else 1f, if (isMuted) 0f else 1f)
-                                        start()
+                                TextureView(ctx).apply {
+                                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                                            previewPlayer.setVideoSurface(Surface(st))
+                                            applyTextureTransform(this@apply, rotation, flipH, flipV)
+                                        }
+                                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                                            applyTextureTransform(this@apply, rotation, flipH, flipV)
+                                        }
+                                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean = true
+                                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
                                     }
                                 }
                             },
                             update = { view ->
-                                view.rotation = rotation.toFloat()
-                                view.scaleX = if (flipH) -1f else 1f
-                                view.scaleY = if (flipV) -1f else 1f
-                                view.setVideoURI(Uri.parse(selectedUri))
-                                view.start()
+                                applyTextureTransform(view, rotation, flipH, flipV)
                             },
                             modifier = Modifier.fillMaxSize()
                         )
@@ -184,7 +223,6 @@ fun RustyWallsLiquidGlassUI() {
                     Text("Choose Media or Web Link", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
                 }
             }
-
             Spacer(modifier = Modifier.height(18.dp))
 
             // Action Buttons
@@ -353,17 +391,31 @@ fun RustyWallsLiquidGlassUI() {
                 }
                 if (showWebBrowser) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Tap any .mp4, .jpg, or .png link on the site to load it directly!", color = Color(0xFF64D2FF), fontSize = 11.sp)
+                    Text("Scroll any direction inside the site & tap a .mp4, .jpg, or .png link!", color = Color(0xFF64D2FF), fontSize = 11.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(18.dp))
+                        modifier = Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(18.dp))
                             .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(18.dp))
                     ) {
                         AndroidView(
-                                                                factory = { ctx ->
+                            factory = { ctx ->
                                 WebView(ctx).apply {
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
+                                    settings.useWideViewPort = true
+                                    settings.loadWithOverviewMode = true
+                                    settings.setSupportZoom(true)
+                                    settings.builtInZoomControls = true
+                                    settings.displayZoomControls = false
+                                    setOnTouchListener { v, event ->
+                                        when (event.action) {
+                                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                                                v.parent?.requestDisallowInterceptTouchEvent(true)
+                                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                                                v.parent?.requestDisallowInterceptTouchEvent(false)
+                                        }
+                                        false
+                                    }
                                     webViewClient = object : WebViewClient() {
                                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                             val url = request?.url?.toString() ?: return false
@@ -390,4 +442,3 @@ fun RustyWallsLiquidGlassUI() {
         }
     }
 }
-
