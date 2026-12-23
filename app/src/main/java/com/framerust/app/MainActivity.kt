@@ -464,5 +464,5 @@ fun RustyWallsLiquidGlassUI() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Web Wallpaper Link", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Web Wallpaper Link", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)}
           
