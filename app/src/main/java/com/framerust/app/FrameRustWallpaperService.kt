@@ -17,14 +17,18 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import java.net.URL
+import kotlin.concurrent.thread
 
 class FrameRustWallpaperService : WallpaperService() {
-    override fun onCreateEngine(): Engine = OptimizedMediaEngine()
+    override fun onCreateEngine(): Engine = FullFeaturedMediaEngine()
 
-    inner class OptimizedMediaEngine : Engine() {
+    inner class FullFeaturedMediaEngine : Engine() {
         private var exoPlayer: ExoPlayer? = null
         private var currentUri: String = ""
         private var currentRotation: Int = 0
+        private var currentFlipH: Boolean = false
+        private var currentFlipV: Boolean = false
 
         override fun onSurfaceCreated(holder: SurfaceHolder) {
             super.onSurfaceCreated(holder)
@@ -33,12 +37,14 @@ class FrameRustWallpaperService : WallpaperService() {
 
         private fun isImageFile(uriStr: String): Boolean {
             if (uriStr.isEmpty()) return false
-            val mime = contentResolver.getType(Uri.parse(uriStr)) ?: ""
-            return mime.startsWith("image/") ||
-                uriStr.lowercase().endsWith(".jpg") ||
-                uriStr.lowercase().endsWith(".jpeg") ||
-                uriStr.lowercase().endsWith(".png") ||
-                uriStr.lowercase().endsWith(".webp")
+            val lower = uriStr.lowercase().substringBefore("?")
+            if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
+                lower.endsWith(".png") || lower.endsWith(".webp")) return true
+            if (uriStr.startsWith("content://")) {
+                val mime = contentResolver.getType(Uri.parse(uriStr)) ?: ""
+                return mime.startsWith("image/")
+            }
+            return false
         }
 
         private fun loadWallpaper(holder: SurfaceHolder) {
@@ -47,47 +53,65 @@ class FrameRustWallpaperService : WallpaperService() {
                 prefs.getString("video_uri", "") ?: ""
             }
             val rotation = prefs.getInt("rotation", 0)
+            val flipH = prefs.getBoolean("flip_h", false)
+            val flipV = prefs.getBoolean("flip_v", false)
             if (savedUri.isEmpty()) return
 
             currentUri = savedUri
             currentRotation = rotation
+            currentFlipH = flipH
+            currentFlipV = flipV
             releasePlayer()
 
             if (isImageFile(savedUri)) {
-                drawStaticImage(holder, savedUri, rotation)
+                drawStaticImage(holder, savedUri, rotation, flipH, flipV)
             } else {
                 startExoPlayer(holder, savedUri)
             }
         }
 
-        private fun drawStaticImage(holder: SurfaceHolder, uriStr: String, rotation: Int) {
-            try {
-                contentResolver.openInputStream(Uri.parse(uriStr))?.use { stream ->
-                    val rawBitmap = BitmapFactory.decodeStream(stream) ?: return
-                    val bitmap = if (rotation != 0) {
-                        val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
-                        Bitmap.createBitmap(
-                            rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true
-                        )
-                    } else rawBitmap
-
-                    val canvas = holder.lockCanvas() ?: return
-                    val scale = maxOf(
-                        canvas.width.toFloat() / bitmap.width,
-                        canvas.height.toFloat() / bitmap.height
-                    )
-                    val dx = (canvas.width - bitmap.width * scale) / 2f
-                    val dy = (canvas.height - bitmap.height * scale) / 2f
-                    val drawMatrix = Matrix().apply {
-                        postScale(scale, scale)
-                        postTranslate(dx, dy)
+        private fun drawStaticImage(
+            holder: SurfaceHolder,
+            uriStr: String,
+            rotation: Int,
+            flipH: Boolean,
+            flipV: Boolean
+        ) {
+            thread {
+                try {
+                    val stream = if (uriStr.startsWith("http://") || uriStr.startsWith("https://")) {
+                        URL(uriStr).openStream()
+                    } else {
+                        contentResolver.openInputStream(Uri.parse(uriStr))
                     }
-                    canvas.drawColor(Color.BLACK)
-                    canvas.drawBitmap(bitmap, drawMatrix, Paint(Paint.FILTER_BITMAP_FLAG))
-                    holder.unlockCanvasAndPost(canvas)
+                    stream?.use { input ->
+                        val rawBitmap = BitmapFactory.decodeStream(input) ?: return@thread
+                        val transform = Matrix().apply {
+                            postRotate(rotation.toFloat())
+                            postScale(if (flipH) -1f else 1f, if (flipV) -1f else 1f)
+                        }
+                        val bitmap = Bitmap.createBitmap(
+                            rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, transform, true
+                        )
+
+                        val canvas = holder.lockCanvas() ?: return@thread
+                        val scale = maxOf(
+                            canvas.width.toFloat() / bitmap.width,
+                            canvas.height.toFloat() / bitmap.height
+                        )
+                        val dx = (canvas.width - bitmap.width * scale) / 2f
+                        val dy = (canvas.height - bitmap.height * scale) / 2f
+                        val drawMatrix = Matrix().apply {
+                            postScale(scale, scale)
+                            postTranslate(dx, dy)
+                        }
+                        canvas.drawColor(Color.BLACK)
+                        canvas.drawBitmap(bitmap, drawMatrix, Paint(Paint.FILTER_BITMAP_FLAG))
+                        holder.unlockCanvasAndPost(canvas)
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
         }
 
@@ -95,7 +119,6 @@ class FrameRustWallpaperService : WallpaperService() {
         private fun startExoPlayer(holder: SurfaceHolder, uriStr: String) {
             val prefs = getSharedPreferences("framerust_prefs", Context.MODE_PRIVATE)
             try {
-                // Cap decoding resolution to 1080x2400 to prevent 4K overheating & frame drops
                 val trackSelector = DefaultTrackSelector(applicationContext).apply {
                     parameters = buildUponParameters()
                         .setMaxVideoSize(1080, 2400)
@@ -129,13 +152,17 @@ class FrameRustWallpaperService : WallpaperService() {
             val prefs = getSharedPreferences("framerust_prefs", Context.MODE_PRIVATE)
             val latestUri = prefs.getString("video_uri", "") ?: ""
             val latestRot = prefs.getInt("rotation", 0)
+            val latestFlipH = prefs.getBoolean("flip_h", false)
+            val latestFlipV = prefs.getBoolean("flip_v", false)
             val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
 
             if (visible) {
-                if ((latestUri != currentUri || latestRot != currentRotation) && surfaceHolder.surface.isValid) {
+                if ((latestUri != currentUri || latestRot != currentRotation ||
+                        latestFlipH != currentFlipH || latestFlipV != currentFlipV) &&
+                    surfaceHolder.surface.isValid
+                ) {
                     loadWallpaper(surfaceHolder)
                 } else if (!isImageFile(currentUri)) {
-                    // Auto-pause if Battery Saver mode is turned on
                     if (powerManager.isPowerSaveMode) {
                         exoPlayer?.pause()
                         return
@@ -147,7 +174,6 @@ class FrameRustWallpaperService : WallpaperService() {
                     exoPlayer?.play()
                 }
             } else {
-                // Immediately pauses when screen turns off or inside apps -> 0% battery drain
                 exoPlayer?.pause()
             }
         }
