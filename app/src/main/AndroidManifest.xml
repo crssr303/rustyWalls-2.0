@@ -2,9 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
+        android:icon="@drawable/ic_launcher_custom"
         android:label="rustyWalls"
+        android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".MainActivity"
@@ -17,7 +20,7 @@
 
         <service
             android:name=".FrameRustWallpaperService"
-            android:label="rustyWalls MP4 Wallpaper"
+            android:label="rustyWalls Live Wallpaper"
             android:permission="android.permission.BIND_WALLPAPER"
             android:exported="true">
             <intent-filter>
