@@ -15,7 +15,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import java.net.URL
@@ -67,7 +66,7 @@ class FrameRustWallpaperService : WallpaperService() {
             if (isImageFile(savedUri)) {
                 drawStaticImage(holder, savedUri, rotation, flipH, flipV)
             } else {
-                startExoPlayer(holder, savedUri, rotation, flipH, flipV)
+                startExoPlayer(holder, savedUri)
             }
         }
 
@@ -117,13 +116,7 @@ class FrameRustWallpaperService : WallpaperService() {
         }
 
         @OptIn(UnstableApi::class)
-        private fun startExoPlayer(
-            holder: SurfaceHolder,
-            uriStr: String,
-            rotation: Int,
-            flipH: Boolean,
-            flipV: Boolean
-        ) {
+        private fun startExoPlayer(holder: SurfaceHolder, uriStr: String) {
             val prefs = getSharedPreferences("framerust_prefs", Context.MODE_PRIVATE)
             try {
                 val trackSelector = DefaultTrackSelector(applicationContext).apply {
@@ -132,17 +125,11 @@ class FrameRustWallpaperService : WallpaperService() {
                         .build()
                 }
 
-                val effect = ScaleAndRotateTransformation.Builder()
-                    .setRotationDegrees((360 - rotation) % 360f)
-                    .setScale(if (flipH) -1f else 1f, if (flipV) -1f else 1f)
-                    .build()
-
                 exoPlayer = ExoPlayer.Builder(applicationContext)
                     .setTrackSelector(trackSelector)
                     .build()
                     .apply {
                         setVideoSurface(holder.surface)
-                        setVideoEffects(listOf(effect))
                         videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
                         repeatMode = Player.REPEAT_MODE_ONE
 
@@ -170,8 +157,8 @@ class FrameRustWallpaperService : WallpaperService() {
             val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
 
             if (visible) {
-                if ((latestUri != currentUri || latestRot != currentRotation ||
-                        latestFlipH != currentFlipH || latestFlipV != currentFlipV) &&
+                if ((latestUri != currentUri || (isImageFile(latestUri) &&
+                        (latestRot != currentRotation || latestFlipH != currentFlipH || latestFlipV != currentFlipV))) &&
                     surfaceHolder.surface.isValid
                 ) {
                     loadWallpaper(surfaceHolder)
